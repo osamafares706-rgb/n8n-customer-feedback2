@@ -1,0 +1,266 @@
+{
+  "name": "task1",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        0
+      ],
+      "id": "869c9980-ac48-42cf-8fb5-c25c194b9dd2",
+      "name": "Telegram Trigger",
+      "webhookId": "b462b1d2-a4c5-46b9-8bcd-65666c44f998",
+      "credentials": {
+        "telegramApi": {
+          "id": "jJ6x272XQmKzrExX",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const text = String($json.message?.text || \"\").trim();\nconst chatId = $json.message?.chat?.id;\n\nconst match = text.match(/^(.+?)(\\d+(?:\\.\\d+)?)\\s*%$/);\n\nif (!match) {\n  return [{\n    json: {\n      error: \"Invalid message format\",\n      receivedText: text\n    }\n  }];\n}\n\nreturn [{\n  json: {\n    productName: match[1].trim(),\n    percentage: Number(match[2]),\n    chatId: chatId\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "f853b974-c159-4863-a968-7ea46f1df70a",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "197ecNh5QuecIn-0sWV1Akf3-v5xGrn8TzzM86_IaaeU",
+          "mode": "list",
+          "cachedResultName": "task1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/197ecNh5QuecIn-0sWV1Akf3-v5xGrn8TzzM86_IaaeU/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "الورقة1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/197ecNh5QuecIn-0sWV1Akf3-v5xGrn8TzzM86_IaaeU/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "productname",
+              "lookupValue": "={{ $json.productName }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        448,
+        0
+      ],
+      "id": "6490c2e9-6c15-4a33-92fa-272e1d1a0dcc",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "WFTuAEws5Z7G43PO",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const row = $input.first().json;\n\n// Get Telegram data from previous Code node\nconst data = $(\"Code in JavaScript\").first().json;\n\n// Read current price\nconst currentPrice = Number(row.price);\n\n// Check price\nif (isNaN(currentPrice)) {\n  throw new Error(\"Price is missing or invalid\");\n}\n\n// Calculate increase\nconst increase = currentPrice * data.percentage / 100;\n\n// Calculate new price\nconst newPrice = currentPrice + increase;\n\nreturn [{\n  json: {\n    productName: row.productname,\n    percentage: data.percentage,\n    chatId: data.chatId,\n    currentPrice: currentPrice,\n    newPrice: newPrice\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        0
+      ],
+      "id": "432e1a68-e472-451c-ab0c-4cbb40aa8929",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "197ecNh5QuecIn-0sWV1Akf3-v5xGrn8TzzM86_IaaeU",
+          "mode": "list",
+          "cachedResultName": "task1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/197ecNh5QuecIn-0sWV1Akf3-v5xGrn8TzzM86_IaaeU/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "الورقة1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/197ecNh5QuecIn-0sWV1Akf3-v5xGrn8TzzM86_IaaeU/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "productname": "={{ $('Get row(s) in sheet').item.json.productname }}",
+            "price": "={{ $json.newPrice }}"
+          },
+          "matchingColumns": [
+            "productname"
+          ],
+          "schema": [
+            {
+              "id": "productname",
+              "displayName": "productname",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "price",
+              "displayName": "price",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        896,
+        0
+      ],
+      "id": "7a6a0397-f58c-42de-9fd5-3680d89b7575",
+      "name": "Update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "WFTuAEws5Z7G43PO",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{$node[\"Code in JavaScript\"].json.chatId}}",
+        "text": "=تم تحديث سعر المنتج بنجاح ✅\n\nاسم المنتج: {{$node[\"Code in JavaScript1\"].json.productName}}\n\nنسبة الزيادة: {{$node[\"Code in JavaScript1\"].json.percentage}}%\n\nالسعر الجديد: {{$node[\"Code in JavaScript1\"].json.newPrice}}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1120,
+        0
+      ],
+      "id": "7ffde23b-5302-49bf-8e84-be44bc0fac50",
+      "name": "Send a text message",
+      "webhookId": "d323ef14-1865-452d-ab82-df890dbbd331",
+      "credentials": {
+        "telegramApi": {
+          "id": "jJ6x272XQmKzrExX",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "4b84dc9f-5e6d-4937-816d-d8750dd6a738",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "46a08cc2d8bca2efd788e90b0b11e2377d6c28b5575d6a74a8605fb6d1b29cff"
+  },
+  "nodeGroups": [],
+  "id": "qfw7DTz9tA1hlkSt",
+  "tags": []
+}
